@@ -5,6 +5,7 @@ import (
 	"io"
 	"net"
 	"sync"
+	"time"
 )
 
 type Server struct {
@@ -22,6 +23,9 @@ func (this *Server) Handler(conn net.Conn) {
 	fmt.Println("连接创建成功")
 	user := NewUser(conn, this)
 	user.Online()
+
+	//监听用户是否活跃的chan
+	isLive := make(chan bool)
 	//接受客户端发送的消息
 	go func() {
 		buf := make([]byte, 4096)
@@ -39,8 +43,22 @@ func (this *Server) Handler(conn net.Conn) {
 			msg := string(buf[:n-1])
 			//用户针对msg进行消息处理
 			user.DoMessage(msg)
+			isLive <- true
 		}
 	}()
+
+	for {
+		select {
+		case <-isLive:
+			//当前用户是活跃的，应该重置定时器
+		case <-time.After(time.Second * 10):
+			//已经超时
+			user.SendMessage("你被踢了")
+			close(user.C)
+			conn.Close()
+			return
+		}
+	}
 }
 
 func (this *Server) BroadCast(user *User, msg string) {
