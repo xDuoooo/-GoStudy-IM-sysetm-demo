@@ -48,5 +48,16 @@ func (this *User) Offline() {
 	this.Server.BroadCast(this, "已下线")
 }
 func (this *User) DoMessage(msg string) {
+	if msg == "who" {
+		this.Server.mapLock.RLock()
+		for _, user := range this.Server.OnlineMap {
+			onlineMsg := "[" + user.Addr + "]" + user.Name + ":" + "在线...\n"
+			this.SendMessage(onlineMsg)
+		}
+		this.Server.mapLock.Unlock()
+	}
 	this.Server.BroadCast(this, msg)
+}
+func (this *User) SendMessage(msg string) {
+	this.conn.Write([]byte(msg))
 }

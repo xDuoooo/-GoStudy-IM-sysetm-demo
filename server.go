@@ -86,5 +86,4 @@ func (this *Server) Start() {
 		go this.Handler(conn)
 	}
 
-	//close listen socket
 }
