@@ -51,7 +51,7 @@ func (this *Server) Handler(conn net.Conn) {
 		select {
 		case <-isLive:
 			//当前用户是活跃的，应该重置定时器
-		case <-time.After(time.Second * 10):
+		case <-time.After(time.Second * 600):
 			//已经超时
 			user.SendMessage("你被踢了")
 			close(user.C)

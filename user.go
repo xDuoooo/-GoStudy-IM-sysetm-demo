@@ -69,6 +69,20 @@ func (this *User) DoMessage(msg string) {
 			this.Name = newName
 			this.SendMessage("您已经更新用户名:" + this.Name + "\n")
 		}
+	} else if len(msg) > 4 && msg[:3] == "to|" {
+		toName := strings.Split(msg, "|")[1]
+		if toName == "" {
+			this.SendMessage("消息格式不正确，请使用正确的格式\n")
+			return
+		}
+		toUser, ok := this.Server.OnlineMap[toName]
+		if !ok {
+			this.SendMessage("用户名不存在\n")
+			return
+		}
+		content := strings.Split(msg, "|")[2]
+		toUser.SendMessage(this.Name + "对您说:" + content)
+
 	} else {
 		this.Server.BroadCast(this, msg)
 	}
