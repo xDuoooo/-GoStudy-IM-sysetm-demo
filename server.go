@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"io"
 	"net"
 	"sync"
 )
@@ -16,6 +17,7 @@ type Server struct {
 	Message chan string
 }
 
+// 用户连接成功后会执行的方法
 func (this *Server) Handler(conn net.Conn) {
 	fmt.Println("连接创建成功")
 	user := NewUser(conn)
@@ -23,6 +25,25 @@ func (this *Server) Handler(conn net.Conn) {
 	this.OnlineMap[user.Name] = user
 	this.mapLock.RUnlock()
 	this.BroadCast(user, "已上线")
+	//接受客户端发送的消息
+	go func() {
+		buf := make([]byte, 4096)
+		for {
+			n, err := conn.Read(buf)
+			if n == 0 {
+				this.BroadCast(user, "下线")
+				return
+			}
+			if err != nil && err != io.EOF {
+				fmt.Println("Conn Read err:", err)
+			}
+
+			//提取用户的消息，去除'\n'
+			msg := string(buf[:n-1])
+			//将得到的消息进行广播
+			this.BroadCast(user, msg)
+		}
+	}()
 }
 
 func (this *Server) BroadCast(user *User, msg string) {
